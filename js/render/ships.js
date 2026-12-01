@@ -91,7 +91,8 @@ export class ShipLayer {
 
   update(buf, modes, opts) {
     const { globe, n, m } = this, dist = globe.c.dist, cam = globe.camera.position;
-    const size = Math.max(0.00042, Math.min(0.05, dist * 0.0165)), berth = size * 0.42, farPorts = dist > 0.75;
+    const size = Math.max(0.0007, Math.min(0.075, dist * 0.026)), berth = size * 0.42, farPorts = dist > 0.75;
+    const now = Date.now(), seen = opts.seen;
     const tp = this.trailGeo.attributes.position.array, tc = this.trailGeo.attributes.color.array, ic = this.mesh.instanceColor.array;
     const inPort = new Map(); this.portCount.fill(0);
     for (let k = 0; k < n; k++) if (buf[k * REC + 4] === PORT && buf[k * REC + 7] >= 0) {
@@ -117,7 +118,8 @@ export class ShipLayer {
       Z.copy(F).negate();
       m.makeBasis(Rt, up, Z).scale(new THREE.Vector3(s, s, s)).setPosition(P);
       this.mesh.setMatrixAt(k, m);
-      const c = this.colors[k], f = dim ? 0.22 : modes[k] === SRC.LAST ? 0.38 : modes[k] === SRC.RECENT ? 0.65 : 1;
+      const old = modes[k] === SRC.LAST && seen && now - seen[k] > 3 * 864e5;
+      const c = this.colors[k], f = dim ? 0.22 : old ? 0.42 : modes[k] === SRC.LAST ? 0.68 : modes[k] === SRC.RECENT ? 0.88 : 1;
       ic[k * 3] = c.r * f; ic[k * 3 + 1] = c.g * f; ic[k * 3 + 2] = c.b * f;
       // screen position for picking and labels
       if (s > 0 && P.dot(cam) > 1.0) { proj.copy(P).project(globe.camera); sc[k * 3] = (proj.x * 0.5 + 0.5) * w; sc[k * 3 + 1] = (-proj.y * 0.5 + 0.5) * h; sc[k * 3 + 2] = proj.z < 1 ? 1 : 0; } else sc[k * 3 + 2] = 0;

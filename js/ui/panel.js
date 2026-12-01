@@ -37,6 +37,11 @@ function silhouette(ship, color) {
   </svg>`;
 }
 
+// The panel opens on a short summary: what the ship is doing, where it is heading and how fast. Everything
+// else (route detail, track, weather, specs, AIS identifiers) sits under "More details".
+let moreOpen = false;
+try { moreOpen = localStorage.getItem('os.more') === '1'; } catch {}
+
 export function renderShipPanel(app, ship) {
   const line = app.lines[ship.line], site = lineSite(line), info = app.ais.info.get(ship.id) || {}, facts = app.ais.facts.get(ship.id) || {};
   const sisters = app.fleet.ships.filter((o) => o.line === ship.line && o.class === ship.class && o.id !== ship.id);
@@ -49,40 +54,45 @@ export function renderShipPanel(app, ship) {
     </div>
     <div class="p-sec">
       ${silhouette(ship, line.color)}
-      <div class="p-actions">
-        <button type="button" class="btn" data-follow aria-pressed="${app.sel.follow}">Follow this ship</button>
+      <p class="summary" data-f="summary"></p>
+      <div data-f="alert"></div>
+      <dl class="readout">
+        <div><dt data-f="nextLabel">Heading to</dt><dd data-f="next" style="font-size:14px">–</dd></div>
+        <div><dt>Speed</dt><dd data-f="sog">–</dd></div>
+      </dl>
+      <div class="p-actions" style="margin-top:12px">
+        <button type="button" class="btn" data-more aria-expanded="${moreOpen}" aria-controls="p-more">${moreOpen ? 'Fewer details' : 'More details'}</button>
+        <button type="button" class="btn" data-follow aria-pressed="${app.sel.follow}">Follow</button>
         <button type="button" class="btn" data-share>Copy link</button>
       </div>
     </div>
-    <div class="p-sec">
-      <div data-f="alert"></div>
-      <dl class="readout">
-        <div><dt>Speed</dt><dd data-f="sog">–</dd></div>
-        <div><dt>Course</dt><dd data-f="hdg">–</dd></div>
-        <div><dt>Position</dt><dd data-f="pos" style="font-size:13px">–</dd></div>
-        <div><dt>Heading to</dt><dd data-f="next" style="font-size:13px">–</dd></div>
-      </dl>
-    </div>
-    <div class="p-sec"><h3>Where it’s going</h3><div data-f="voyage"></div></div>
-    <div class="p-sec"><h3>Where it’s been</h3>
-      <canvas class="minimap" width="724" height="362" aria-label="Map of the track this ship has sailed"></canvas>
-      <div data-f="history"></div>
-    </div>
-    <div class="p-sec"><h3>Weather at the ship</h3>
-      <dl class="readout" data-f="wx"><div><dt>Wind</dt><dd>…</dd></div><div><dt>Waves</dt><dd>…</dd></div><div><dt>Sea</dt><dd>…</dd></div><div><dt>Air</dt><dd>…</dd></div></dl>
-      <p class="note" data-f="wxsrc"></p>
-    </div>
-    <div class="p-sec"><h3>Itinerary and booking</h3>
-      <p class="note" style="margin-top:0">Ships broadcast only their next destination, not the whole cruise. The full published itinerary is on the cruise line’s site.</p>
-      ${site ? `<div class="p-actions" style="margin-top:10px"><a class="btn primary" href="${esc(site)}" target="_blank" rel="noopener">Open ${esc(host(site))}</a></div>` : ''}
-    </div>
-    <div class="p-sec"><h3>Ship</h3>
-      <dl class="spec">
-        <div><dt>Built</dt><dd>${ship.year}</dd></div><div><dt>Tonnage</dt><dd>${num(ship.gt)} GT</dd></div><div><dt>Guests</dt><dd>${num(ship.pax)}</dd></div>
-        <div><dt>Length</dt><dd>${ship.length} m</dd></div><div><dt>Flag</dt><dd>${esc(ship.flag)}</dd></div><div><dt>IMO</dt><dd>${ship.imo || facts.imo || 'not on file'}</dd></div>
-        <div><dt>Class</dt><dd>${esc(ship.class)}</dd></div><div><dt>MMSI</dt><dd>${info.mmsi || '–'}</dd></div><div><dt>Matched by</dt><dd>${info.by === 'imo' ? 'IMO number' : info.by === 'type' ? 'name + type' : info.by === 'name' ? 'name' : '–'}</dd></div>
-      </dl>
-      ${sisters.length ? `<h3 style="margin-top:14px">Sister ships</h3><div class="chips">${sisters.map((o) => `<button type="button" data-ship="${o.id}">${esc(o.name)}</button>`).join('')}</div>` : ''}
+    <div id="p-more" ${moreOpen ? '' : 'hidden'}>
+      <div class="p-sec"><h3>Where it’s going</h3><div data-f="voyage"></div></div>
+      <div class="p-sec"><h3>Where it’s been</h3>
+        <canvas class="minimap" width="724" height="362" aria-label="Map of the track this ship has sailed"></canvas>
+        <div data-f="history"></div>
+      </div>
+      <div class="p-sec"><h3>Weather at the ship</h3>
+        <dl class="readout" data-f="wx"><div><dt>Wind</dt><dd>…</dd></div><div><dt>Waves</dt><dd>…</dd></div><div><dt>Sea</dt><dd>…</dd></div><div><dt>Air</dt><dd>…</dd></div></dl>
+        <p class="note" data-f="wxsrc"></p>
+      </div>
+      <div class="p-sec"><h3>Ship</h3>
+        <dl class="spec">
+          <div><dt>Built</dt><dd>${ship.year}</dd></div><div><dt>Tonnage</dt><dd>${num(ship.gt)} GT</dd></div><div><dt>Guests</dt><dd>${num(ship.pax)}</dd></div>
+          <div><dt>Length</dt><dd>${facts.length || ship.length} m</dd></div><div><dt>Flag</dt><dd>${esc(ship.flag)}</dd></div><div><dt>Class</dt><dd>${esc(ship.class)}</dd></div>
+        </dl>
+        ${sisters.length ? `<h3 style="margin-top:14px">Sister ships</h3><div class="chips">${sisters.map((o) => `<button type="button" data-ship="${o.id}">${esc(o.name)}</button>`).join('')}</div>` : ''}
+      </div>
+      <div class="p-sec"><h3>AIS</h3>
+        <dl class="spec">
+          <div style="grid-column:span 2"><dt>Position</dt><dd data-f="pos">–</dd></div><div><dt>Course</dt><dd data-f="hdg">–</dd></div>
+          <div><dt>MMSI</dt><dd>${info.mmsi || '–'}</dd></div><div><dt>IMO</dt><dd>${ship.imo || facts.imo || '–'}</dd></div><div><dt>Matched by</dt><dd>${info.by === 'imo' ? 'IMO number' : info.by === 'type' ? 'name, type, length' : info.by === 'name' ? 'name' : '–'}</dd></div>
+        </dl>
+      </div>
+      <div class="p-sec"><h3>Itinerary and booking</h3>
+        <p class="note" style="margin-top:0">Ships broadcast only their next stop, not the whole cruise. The full itinerary is on the cruise line’s site.</p>
+        ${site ? `<div class="p-actions" style="margin-top:10px"><a class="btn primary" href="${esc(site)}" target="_blank" rel="noopener">Open ${esc(host(site))}</a></div>` : ''}
+      </div>
     </div>`;
   el().hidden = false; el().scrollTop = 0;
   el()._ship = ship; el()._wxT = -1e18; el()._port = null; el()._key = '';
@@ -140,7 +150,7 @@ function voyageHtml(app, ship, s, lane) {
   rows.push(`<p class="voy-dates">Broadcast as “${esc(v.dest)}” · updated ${esc(ago(v.at))}${p?.unresolved ? ' · port not recognised' : ''}</p>`);
   const dl = [];
   if (arrived(s, v)) rows.push(`<p class="note" style="margin:0 0 10px">Alongside at its broadcast destination now. The crew usually sets the next port when the ship sails.</p>`);
-  if (v.eta) dl.push(`<div><dt>${arrived(s, v) ? 'Arrived (ETA)' : 'ETA'}</dt><dd style="font-size:13px">${esc(fmtDate(v.eta))}${v.etaTimeKnown ? ` ${fmtTime(v.eta)} UTC` : ''}<br><small>${esc(relative(v.eta, real))}</small></dd></div>`);
+  if (v.eta && (v.eta > real - 12 * HOUR || arrived(s, v))) dl.push(`<div><dt>${arrived(s, v) ? 'Arrived (ETA)' : 'ETA'}</dt><dd style="font-size:13px">${esc(fmtDate(v.eta))}${v.etaTimeKnown ? ` ${fmtTime(v.eta)} UTC` : ''}<br><small>${esc(relative(v.eta, real))}</small></dd></div>`);
   if (lane) dl.push(`<div><dt>To go</dt><dd style="font-size:13px">${num(lane.left)} nm<br><small>by the shipping lane</small></dd></div>`);
   else if (p && p.lat !== undefined && s.status && !arrived(s, v) && Math.abs(t - real) < 6 * HOUR) {
     const nm = distNm(s.lat, s.lon, p.lat, p.lon), hrs = s.sog > 3 ? nm / s.sog : null;
@@ -170,24 +180,35 @@ function historyHtml(app, ship) {
   return parts.join('');
 }
 
+// One plain sentence on what the ship is doing.
+function summary(app, ship, s, v) {
+  if (!s.status) return 'Not heard on AIS yet. It appears on the globe once a coastal receiver picks it up.';
+  const to = v?.port && !v.port.unresolved ? shortPort(v.port.name) : v?.dest || '';
+  const portName = s.port >= 0 ? shortPort(app.fleet.ports[app.fleet.portCodes[s.port]].name) : '';
+  if (s.src === SRC.LAST) return `Last heard ${ago(s.seen)}${portName ? ` in ${portName}` : ''}. Shown where it was then.`;
+  if (s.est === 'arrived') return `Should now be in ${to}, its broadcast destination.`;
+  if (s.status === PORT) return portName ? `In port at ${portName}.` : s.nav === 1 ? 'At anchor.' : 'Stopped.';
+  return to ? `Sailing for ${to} at ${Math.round(s.sog)} knots.` : `Under way at ${Math.round(s.sog)} knots.`;
+}
+
 export function updateShipPanel(app, force) {
   const p = el(), ship = p._ship; if (!ship || p.hidden) return;
   const t = app.time.t, s = app.shipState(ship), real = Date.now(), f = (k) => $(`[data-f="${k}"]`, p), v = app.ais.voyages.get(ship.id);
-  const b = [];
-  if (!s.status) b.push('<span class="badge warn">Not heard on AIS yet</span>');
-  else {
-    const label = { [SRC.LIVE]: 'Live AIS position', [SRC.ESTIMATED]: 'Estimated position', [SRC.RECENT]: 'Last reported position', [SRC.RECORDED]: 'Recorded AIS position', [SRC.LAST]: 'Last known position' }[s.src];
-    b.push(`<span class="badge ${s.src === SRC.LIVE ? 'live' : s.src === SRC.LAST ? 'warn' : ''}">${label}</span><span class="badge">Last AIS report ${esc(ago(s.seen))}</span>`);
-    b.push(`<span class="badge">${esc(NAV[s.nav] || (s.status === PORT ? 'Stopped' : 'Under way'))}</span>`);
-  }
-  f('badges').innerHTML = b.join('');
-  f('alert').innerHTML = app.alerts.has(ship.index) ? `<div class="alertbox">On its way to its broadcast destination, this ship would cross the forecast cone of ${esc(app.alertStorm || 'a storm')} within five days.</div>` : '';
-  f('sog').innerHTML = s.status ? `${s.sog.toFixed(1)} <small>kn</small>` : '–';
-  f('hdg').innerHTML = s.status === SEA ? `${String(Math.round(s.cog ?? s.hdg) % 360).padStart(3, '0')}° <small>${compass(s.cog ?? s.hdg)}</small>` : s.status === PORT ? `<small>${s.port >= 0 ? `at ${esc(shortPort(app.fleet.ports[app.fleet.portCodes[s.port]].name))}` : 'stopped'}</small>` : '–';
+  const badge = !s.status ? '<span class="badge warn">Not heard yet</span>'
+    : s.src === SRC.LIVE ? '<span class="badge live">Live</span>'
+    : s.src === SRC.ESTIMATED ? `<span class="badge">Estimated · last report ${esc(ago(s.seen))}</span>`
+    : s.src === SRC.LAST ? `<span class="badge warn">Last seen ${esc(ago(s.seen))}</span>`
+    : `<span class="badge">Last report ${esc(ago(s.seen))}</span>`;
+  f('badges').innerHTML = badge;
+  f('summary').textContent = summary(app, ship, s, v);
+  f('alert').innerHTML = app.alerts.has(ship.index) ? `<div class="alertbox">Heading into the forecast cone of ${esc(app.alertStorm || 'a storm')}.</div>` : '';
+  f('sog').innerHTML = s.status ? `${s.sog.toFixed(0)} <small>kn</small>` : '–';
+  f('nextLabel').textContent = arrived(s, v) ? 'At' : 'Heading to';
+  f('next').innerHTML = v ? `${esc(v.port && !v.port.unresolved ? shortPort(v.port.name) : v.dest || '–')}${v.eta && v.eta > real - 12 * HOUR && !arrived(s, v) ? `<br><small>ETA ${esc(fmtDate(v.eta))}${v.etaTimeKnown ? ` ${fmtTime(v.eta)} UTC` : ''}</small>` : ''}` : '<small>not broadcast yet</small>';
+  if ($('#p-more', p).hidden) return;
+  // the details, only while they are open
+  f('hdg').innerHTML = s.status === SEA ? `${String(Math.round(s.cog ?? s.hdg) % 360).padStart(3, '0')}° ${compass(s.cog ?? s.hdg)}` : '–';
   f('pos').textContent = s.status ? `${fmtLat(s.lat)} ${fmtLon(s.lon)}` : '–';
-  $('[data-f="next"]', p).previousElementSibling.textContent = arrived(s, v) ? 'At' : 'Heading to';
-  f('next').innerHTML = v ? `${esc(v.port && !v.port.unresolved ? shortPort(v.port.name) : v.dest || '–')}${v.eta ? `<br><small>ETA ${esc(fmtDate(v.eta))}${v.etaTimeKnown ? ` ${fmtTime(v.eta)} UTC` : ''}</small>` : ''}` : '<small>not broadcast yet</small>';
-  // the slower sections only when something they show has changed
   const key = `${Math.floor(t / (5 * 6e4))}:${app.ais.lastSeen(ship.id)}:${v?.at || 0}:${s.status}:${s.est || ''}`;
   if (force || key !== p._key) {
     p._key = key;
@@ -242,5 +263,12 @@ export function bindPanel(app) {
     else if (t.dataset.ship) app.selectShip(t.dataset.ship, { fly: true });
     else if (t.dataset.follow !== undefined) { app.setFollow(!app.sel.follow); t.setAttribute('aria-pressed', String(app.sel.follow)); }
     else if (t.dataset.share !== undefined) app.share(t);
+    else if (t.dataset.more !== undefined) {
+      moreOpen = t.getAttribute('aria-expanded') !== 'true';
+      t.setAttribute('aria-expanded', String(moreOpen)); t.textContent = moreOpen ? 'Fewer details' : 'More details';
+      $('#p-more', el()).hidden = !moreOpen;
+      try { localStorage.setItem('os.more', moreOpen ? '1' : '0'); } catch {}
+      if (moreOpen) { el()._wxT = -1e18; updateShipPanel(app, true); }
+    }
   });
 }

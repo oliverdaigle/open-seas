@@ -8,9 +8,9 @@ A living globe of cruise ships, drawn only from real data.
 
 | Layer | Source | How often |
 |---|---|---|
-| Ship positions | AIS reports from [AISStream.io](https://aisstream.io) | 10 minutes of every 15 |
-| Destination and ETA | Broadcast by each ship over AIS, decoded with UN/LOCODE | 10 minutes of every 15 |
-| Port calls | Worked out from AIS: moored or stopped next to a port | 10 minutes of every 15 |
+| Ship positions | AIS reports from [AISStream.io](https://aisstream.io) | About every 20 minutes |
+| Destination and ETA | Broadcast by each ship over AIS, decoded with UN/LOCODE | About every 20 minutes |
+| Port calls | Worked out from AIS: moored or stopped next to a port | About every 20 minutes |
 | Wind, cloud, rain | [Open-Meteo](https://open-meteo.com) forecast | Every 3 hours, or live in the browser |
 | Waves, sea temperature | Open-Meteo Marine | Every 3 hours, or live in the browser |
 | Tropical storms | NOAA National Hurricane Center | Every 20 minutes |
@@ -28,10 +28,12 @@ AISStream's receivers are on the coast, mostly in Europe and North America, so s
 unheard until they come back within range. Ships broadcast only their next destination, not the whole
 cruise itinerary; there is no free source of published itineraries.
 
-`.github/workflows/live.yml` runs `tools/collect.mjs` every 15 minutes on GitHub Actions. It listens
-to AISStream for ten minutes, merges what it hears with the week of history already on the site,
-writes `data/live/*.json` and deploys the site with those files. Nothing is committed, so the repo
-stays small.
+`.github/workflows/live.yml` runs `tools/collect.mjs` on GitHub Actions. It listens to AISStream for
+17 minutes, merges what it hears with the week of history already on the site,
+writes `data/live/*.json` and deploys the site with those files, then starts the next run, so the
+site updates about every 20 minutes. GitHub's own schedule fires too unreliably for this (often hours
+apart), so it is only a backup that restarts the loop if it stops. To pause collection, add a repository
+variable `LIVE_LOOP` set to `off`. Nothing is committed, so the repo stays small.
 
 `data/seaports.json` is built from the UN/LOCODE code list (datasets/un-locode on GitHub) and is used
 to turn destinations like `GIGIB` or `US PEF` into port names. `data/marnet.json` is the shipping-lane

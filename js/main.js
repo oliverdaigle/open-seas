@@ -164,9 +164,9 @@ app.share = async () => {
 
 function bindGlobe() {
   const { globe, ships } = app;
-  globe.on('hover', (x, y) => { const k = ships.pickShip(x, y, 16); ships.hover = k; $('#gl').classList.toggle('point', k >= 0 || !!ships.pickPort(x, y, 10)); });
+  globe.on('hover', (x, y) => { const k = ships.pickShip(x, y, 22); ships.hover = k; $('#gl').classList.toggle('point', k >= 0 || !!ships.pickPort(x, y, 10)); });
   globe.on('click', (x, y, type) => {
-    const r = type === 'touch' ? 30 : 18, k = ships.pickShip(x, y, r);
+    const r = type === 'touch' ? 40 : 26, k = ships.pickShip(x, y, r);
     if (k >= 0) return app.selectShip(app.fleet.ships[k].id);
     const port = ships.pickPort(x, y, r - 4); if (port) return app.selectPort(port);
     if (app.sel.ship || app.sel.port) app.clearSelection();
@@ -185,7 +185,7 @@ function tick(dt) {
   app.ais.apply(app.buf, app.modes, app.seen, T.t, trailMs);
   globe.setTime(T.t); globe.update(dt);
   app.fx.update(T.t, dt, T.playing && T.rate > 60);
-  app.ships.update(app.buf, app.modes, { trails: app.opts.trails, heat: app.opts.heat, storms: app.fx.storms, portLabel: app.sel.port });
+  app.ships.update(app.buf, app.modes, { trails: app.opts.trails, heat: app.opts.heat, storms: app.fx.storms, portLabel: app.sel.port, seen: app.seen });
   globe.render();
   app.timeline.update();
 

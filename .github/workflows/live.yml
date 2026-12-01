@@ -1,10 +1,15 @@
-# Listens to AIS for 10 minutes out of every 15, collects weather, and deploys the site to GitHub Pages.
+# Listens to AIS, collects weather, and deploys the site to GitHub Pages, about every 20 minutes.
 # Ship positions need a repository secret named AISSTREAM_API_KEY (free at https://aisstream.io).
+#
+# GitHub's own schedule fires unreliably (often hours apart), so each run starts the next one when it
+# finishes. Runs never overlap: the concurrency group keeps one running and at most one waiting.
+# The hourly schedule only restarts the loop if it ever stops. To pause collection, add a repository
+# variable LIVE_LOOP with the value off (Settings > Secrets and variables > Actions > Variables).
 name: Live data
 
 on:
   schedule:
-    - cron: '2,17,32,47 * * * *'
+    - cron: '41 * * * *'
   push:
     branches: [main]
   workflow_dispatch:
@@ -22,6 +27,7 @@ permissions:
   contents: write   # only for the keep-alive commit below
   pages: write
   id-token: write
+  actions: write    # to start the next run
 
 concurrency:
   group: pages
@@ -30,7 +36,7 @@ concurrency:
 jobs:
   collect-and-deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -49,6 +55,7 @@ jobs:
         run: node tools/collect.mjs
         env:
           AISSTREAM_API_KEY: ${{ secrets.AISSTREAM_API_KEY }}
+          AIS_SECONDS: '1020'
           SITE_URL: ${{ steps.pages.outputs.base_url }}
           FORCE_WEATHER: ${{ inputs.force_weather && '1' || '' }}
           DEBUG_AIS: ${{ inputs.debug_ais && '1' || '' }}
@@ -60,7 +67,7 @@ jobs:
       - id: deploy
         uses: actions/deploy-pages@v4
 
-      # GitHub pauses scheduled workflows after 60 days without a commit. This keeps it running.
+      # GitHub pauses scheduled workflows after 60 days without a commit. This keeps the backup schedule alive.
       - name: Keep the schedule alive
         if: github.event_name == 'schedule'
         run: |
@@ -71,3 +78,9 @@ jobs:
             git commit --allow-empty -m "Keep the live-data schedule running"
             git push
           fi
+
+      - name: Start the next collection
+        if: always() && vars.LIVE_LOOP != 'off'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run live.yml --repo "$GITHUB_REPOSITORY" --ref main

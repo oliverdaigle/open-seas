@@ -98,7 +98,7 @@ export function initChrome(app) {
   app.refreshStats = () => {
     let sea = 0, port = 0; const counts = new Map(), o = {};
     for (const ship of app.fleet.ships) {
-      const s = app.shipState(ship, o); if (!s.status || s.src === SRC.LAST) continue;
+      const s = app.shipState(ship, o); if (!s.status || (s.src === SRC.LAST && Date.now() - s.seen > 3 * 864e5)) continue;
       if (s.status === SEA) sea++; else { port++; if (s.port >= 0) { const c = app.fleet.portCodes[s.port]; counts.set(c, (counts.get(c) || 0) + 1); } }
     }
     const busy = [...counts].sort((a, b) => b[1] - a[1])[0];

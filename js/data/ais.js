@@ -117,7 +117,7 @@ export class AIS {
       const p = destination(a.lat, a.lon, a.cog, a.sog * age / HOUR);
       return { lat: p[0], lon: p[1], hdg: a.hdg, sog: a.sog, cog: a.cog, nav: a.nav, src: age <= 5 * MIN ? SRC.LIVE : SRC.ESTIMATED, seen: a.t };
     }
-    return { lat: a.lat, lon: a.lon, hdg: a.hdg, sog: a.sog, cog: a.cog, nav: a.nav, src: age <= 5 * MIN ? SRC.LIVE : age <= 6 * HOUR ? SRC.RECENT : SRC.LAST, seen: a.t };
+    return { lat: a.lat, lon: a.lon, hdg: a.hdg, sog: a.sog, cog: a.cog, nav: a.nav, src: age <= 5 * MIN ? SRC.LIVE : age <= 12 * HOUR ? SRC.RECENT : SRC.LAST, seen: a.t };
   }
   // When an underway ship should reach the end of its lane route: its broadcast ETA when that is recent and
   // plausible (4 to 30 knots over the route), otherwise at its last reported speed.
