@@ -39,11 +39,11 @@ jobs:
     timeout-minutes: 30
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy-retry.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
 
@@ -60,11 +60,22 @@ jobs:
           FORCE_WEATHER: ${{ inputs.force_weather && '1' || '' }}
           DEBUG_AIS: ${{ inputs.debug_ais && '1' || '' }}
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: .
 
       - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      # GitHub sometimes can't find the artifact it was just handed ("Fetching artifact metadata failed").
+      # Wait a moment and try once more, so a hiccup doesn't cost a round of data.
+      - name: Wait before retrying the deploy
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+
+      - id: deploy-retry
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
       # GitHub pauses scheduled workflows after 60 days without a commit. This keeps the backup schedule alive.

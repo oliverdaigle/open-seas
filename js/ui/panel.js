@@ -185,6 +185,7 @@ function summary(app, ship, s, v) {
   if (!s.status) return 'Not heard on AIS yet. It appears on the globe once a coastal receiver picks it up.';
   const to = v?.port && !v.port.unresolved ? shortPort(v.port.name) : v?.dest || '';
   const portName = s.port >= 0 ? shortPort(app.fleet.ports[app.fleet.portCodes[s.port]].name) : '';
+  if (s.src === SRC.LAST && s.est === 'arrived') return `Last heard ${ago(s.seen)} on its way to ${to}. Shown there, at the port it was heading for.`;
   if (s.src === SRC.LAST) return `Last heard ${ago(s.seen)}${portName ? ` in ${portName}` : ''}. Shown where it was then.`;
   if (s.est === 'arrived') return `Should now be in ${to}, its broadcast destination.`;
   if (s.status === PORT) return portName ? `In port at ${portName}.` : s.nav === 1 ? 'At anchor.' : 'Stopped.';
