@@ -149,7 +149,7 @@ function voyageHtml(app, ship, s, lane) {
   rows.push(`<p class="voy-name">${p && !p.unresolved ? esc(placeName(p)) : esc(v.dest || 'No destination set')}</p>`);
   rows.push(`<p class="voy-dates">Broadcast as “${esc(v.dest)}” · updated ${esc(ago(v.at))}${p?.unresolved ? ' · port not recognised' : ''}</p>`);
   const dl = [];
-  if (arrived(s, v)) rows.push(`<p class="note" style="margin:0 0 10px">Alongside at its broadcast destination now. The crew usually sets the next port when the ship sails.</p>`);
+  if (arrived(s, v) && !s.est && s.src !== SRC.LAST) rows.push(`<p class="note" style="margin:0 0 10px">Alongside at its broadcast destination now. The crew usually sets the next port when the ship sails.</p>`);
   if (v.eta && (v.eta > real - 12 * HOUR || arrived(s, v))) dl.push(`<div><dt>${arrived(s, v) ? 'Arrived (ETA)' : 'ETA'}</dt><dd style="font-size:13px">${esc(fmtDate(v.eta))}${v.etaTimeKnown ? ` ${fmtTime(v.eta)} UTC` : ''}<br><small>${esc(relative(v.eta, real))}</small></dd></div>`);
   if (lane) dl.push(`<div><dt>To go</dt><dd style="font-size:13px">${num(lane.left)} nm<br><small>by the shipping lane</small></dd></div>`);
   else if (p && p.lat !== undefined && s.status && !arrived(s, v) && Math.abs(t - real) < 6 * HOUR) {
